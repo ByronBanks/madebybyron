@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot Hop Slider</title>
+<style>
+  /* layout: neutral page, one fixed-palette teal slider card centered, tuning controls below it */
+  :root{
+    --bg:#F7F7F4;
+    --fg:#1C1E1D;
+    --muted:#6B706C;
+    --line:#E4E1DA;
+    --accent:#2F6F5E;
+    --hop-ms:550ms;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#15171A;
+      --fg:#ECEDEA;
+      --muted:#9AA09C;
+      --line:#2B2E31;
+      --accent:#5FBFA3;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#15171A;
+    --fg:#ECEDEA;
+    --muted:#9AA09C;
+    --line:#2B2E31;
+    --accent:#5FBFA3;
+    color-scheme:dark;
+  }
+  :root[data-theme="light"]{ color-scheme:light; }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:56px 16px 72px;
+    gap:34px;
+  }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+
+  .intro{ max-width:420px; text-align:center; }
+  .intro h1{ font-size:1.3rem; margin:0 0 10px; text-wrap:balance; letter-spacing:-0.01em; }
+  .intro p{ margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; }
+
+  .card{
+    width:100%;
+    max-width:380px;
+    background:#5FA3B8;
+    border-radius:24px;
+    padding:20px 20px 28px;
+    position:relative;
+    box-shadow:0 24px 48px -24px rgba(10,30,30,.45);
+  }
+  .photo-wrap{
+    position:relative;
+    width:44%;
+    aspect-ratio:1/1;
+    margin-bottom:22px;
+    border-radius:0 28px 28px 0;
+    overflow:hidden;
+    background:#4C93A8;
+  }
+  .photo{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    transition:opacity var(--hop-ms) ease;
+  }
+  .photo.is-active{ opacity:1; }
+  .photo--0{ background:radial-gradient(circle at 30% 30%, #f4d7c3, #e3b78f 60%, #cf9a6c); }
+  .photo--1{ background:radial-gradient(circle at 60% 35%, #f6c9c9, #e49a9a 60%, #c96f6f); }
+  .photo--2{ background:radial-gradient(circle at 40% 60%, #d9e8c9, #a9c98a 60%, #7fa85e); }
+  .photo--3{ background:radial-gradient(circle at 55% 40%, #f1e0a8, #d9b85c 60%, #b8933a); }
+
+  .dots-row{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:13px;
+    height:8px;
+  }
+  .dot{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:#fff;
+    opacity:.4;
+    transition:opacity .2s ease;
+  }
+  .dot.is-trailing{
+    animation:fadeTrail 900ms ease-out forwards;
+  }
+  @keyframes fadeTrail{
+    0%{ opacity:.85; }
+    100%{ opacity:.4; }
+  }
+
+  .jumper{
+    position:absolute;
+    top:0;
+    left:0;
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:#fff;
+    box-shadow:0 3px 9px rgba(0,0,0,.3);
+    transform:translate(-50%,0);
+    animation:jumperBounce .56s ease-in-out infinite;
+    --dx:0px;
+  }
+  .jumper.is-hopping{
+    animation:hopArc var(--hop-ms) linear 1;
+  }
+  .reduced .jumper{ animation:none; }
+  .reduced .dot.is-trailing{ animation:none; opacity:.4; }
+
+  @keyframes jumperBounce{
+    0%,100%{ transform:translate(-50%,0); }
+    50%{ transform:translate(-50%,-16px); }
+  }
+  @keyframes hopArc{
+    0%{ transform:translate(-50%,0); }
+    10%{ transform:translate(calc(-50% + (var(--dx) * 0.1)),-15.84px); }
+    20%{ transform:translate(calc(-50% + (var(--dx) * 0.2)),-28.16px); }
+    30%{ transform:translate(calc(-50% + (var(--dx) * 0.3)),-36.96px); }
+    40%{ transform:translate(calc(-50% + (var(--dx) * 0.4)),-42.24px); }
+    50%{ transform:translate(calc(-50% + (var(--dx) * 0.5)),-44px); }
+    60%{ transform:translate(calc(-50% + (var(--dx) * 0.6)),-42.24px); }
+    70%{ transform:translate(calc(-50% + (var(--dx) * 0.7)),-36.96px); }
+    80%{ transform:translate(calc(-50% + (var(--dx) * 0.8)),-28.16px); }
+    90%{ transform:translate(calc(-50% + (var(--dx) * 0.9)),-15.84px); }
+    100%{ transform:translate(calc(-50% + var(--dx)),0); }
+  }
+
+  .controls{
+    width:100%;
+    max-width:380px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    border-top:1px solid var(--line);
+    padding-top:20px;
+  }
+  .control-row{ display:flex; flex-direction:column; gap:6px; }
+  .control-row label{
+    display:flex;
+    justify-content:space-between;
+    font-size:.78rem;
+    color:var(--muted);
+  }
+  .control-row label span:last-child{
+    font-variant-numeric:tabular-nums;
+    color:var(--fg);
+  }
+  input[type="range"]{
+    width:100%;
+    accent-color:var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Dot hop, timed to the slide</h1>
+  <p>The active dot bounces in place while it waits, then arcs over to the next dot exactly as the image crossfades underneath it. Both durations below drive the same two numbers, so they always land together.</p>
+</div>
+
+<div class="card">
+  <div class="photo-wrap">
+    <div class="photo photo--0 is-active" data-index="0"></div>
+    <div class="photo photo--1" data-index="1"></div>
+    <div class="photo photo--2" data-index="2"></div>
+    <div class="photo photo--3" data-index="3"></div>
+  </div>
+  <div class="dots-row" id="dotsRow">
+    <div class="jumper" id="jumper"></div>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="control-row">
+    <label for="waitRange"><span>Wait (idle bounce)</span><span id="waitLabel">2200ms</span></label>
+    <input type="range" id="waitRange" min="800" max="4000" step="100" value="2200">
+  </div>
+  <div class="control-row">
+    <label for="hopRange"><span>Hop (dot + slide transition)</span><span id="hopLabel">550ms</span></label>
+    <input type="range" id="hopRange" min="250" max="900" step="10" value="550">
+  </div>
+</div>
+
+<script>
+(function(){
+  var dots = Array.prototype.slice.call(document.querySelectorAll('.dot'));
+  var photos = Array.prototype.slice.call(document.querySelectorAll('.photo'));
+  var jumper = document.getElementById('jumper');
+  var waitRange = document.getElementById('waitRange');
+  var hopRange = document.getElementById('hopRange');
+  var waitLabel = document.getElementById('waitLabel');
+  var hopLabel = document.getElementById('hopLabel');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduced) document.body.classList.add('reduced');
+
+  var positions = [];
+  var current = 0;
+  var timer = null;
+
+  dots.forEach(function(d){
+    d.addEventListener('animationend', function(){ d.classList.remove('is-trailing'); });
+  });
+
+  function measure(){
+    positions = dots.map(function(d){ return d.offsetLeft + d.offsetWidth / 2; });
+    jumper.style.left = positions[current] + 'px';
+  }
+
+  function setHopVar(ms){
+    document.documentElement.style.setProperty('--hop-ms', ms + 'ms');
+  }
+
+  function updateLabels(){
+    waitLabel.textContent = waitRange.value + 'ms';
+    hopLabel.textContent = hopRange.value + 'ms';
+  }
+
+  function doHop(){
+    var leaving = dots[current];
+    var fromIndex = current;
+    current = (current + 1) % dots.length;
+    var dx = positions[current] - positions[fromIndex];
+
+    leaving.classList.remove('is-trailing');
+    void leaving.offsetWidth;
+    leaving.classList.add('is-trailing');
+
+    photos.forEach(function(p, i){ p.classList.toggle('is-active', i === current % photos.length); });
+
+    if (reduced){
+      jumper.style.left = positions[current] + 'px';
+    } else {
+      jumper.style.setProperty('--dx', dx + 'px');
+      jumper.classList.add('is-hopping');
+      jumper.addEventListener('animationend', function onArcEnd(){
+        jumper.removeEventListener('animationend', onArcEnd);
+        jumper.classList.remove('is-hopping');
+        jumper.style.left = positions[current] + 'px';
+        jumper.style.setProperty('--dx', '0px');
+      });
+    }
+
+    timer = setTimeout(scheduleWait, reduced ? 0 : Number(hopRange.value));
+  }
+
+  function scheduleWait(){
+    timer = setTimeout(doHop, reduced ? 0 : Number(waitRange.value));
+  }
+
+  waitRange.addEventListener('input', updateLabels);
+  hopRange.addEventListener('input', function(){
+    updateLabels();
+    setHopVar(hopRange.value);
+  });
+
+  window.addEventListener('resize', measure);
+
+  updateLabels();
+  setHopVar(hopRange.value);
+  measure();
+  scheduleWait();
+})();
+</script>
+</body>
+</html>
